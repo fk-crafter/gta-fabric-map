@@ -295,14 +295,13 @@ export function FabricMap() {
     const geometry = new THREE.PlaneGeometry(MAP_W, MAP_H, SEG_X, SEG_Y)
 
     const alphaCanvas = document.createElement('canvas')
-    alphaCanvas.width = 512
-    alphaCanvas.height = 342
+    alphaCanvas.width = 1024
+    alphaCanvas.height = 684
     const aCtx = alphaCanvas.getContext('2d')!
-    aCtx.fillStyle = '#000000'
-    aCtx.fillRect(0, 0, 512, 342)
+    aCtx.clearRect(0, 0, 1024, 684)
     aCtx.fillStyle = '#ffffff'
     aCtx.beginPath()
-    aCtx.roundRect(2, 2, 508, 338, 18)
+    aCtx.roundRect(0, 0, 1024, 684, 34)
     aCtx.fill()
     const alphaTex = new THREE.CanvasTexture(alphaCanvas)
 
@@ -322,7 +321,7 @@ export function FabricMap() {
     const frontMat = new THREE.MeshStandardMaterial({
       map: frontTex,
       alphaMap: alphaTex,
-      alphaTest: 0.3,
+      alphaTest: 0.5,
       side: THREE.FrontSide,
       roughness: 0.72,
       metalness: 0.06,
@@ -331,7 +330,7 @@ export function FabricMap() {
     const backMat = new THREE.MeshStandardMaterial({
       map: backTex,
       alphaMap: alphaTex,
-      alphaTest: 0.3,
+      alphaTest: 0.5,
       side: THREE.BackSide,
       roughness: 0.76,
       metalness: 0.05,
@@ -345,15 +344,27 @@ export function FabricMap() {
     scene.add(frontMesh)
     scene.add(backMesh)
 
-    // Ombre portée plus profonde pour détacher nettement la carte en tissu de l'artwork officiel en arrière-plan
-    const shadowGeo = new THREE.PlaneGeometry(MAP_W * 1.06, MAP_H * 1.06)
+    // Ombre portée diffuse ultra-douce (sans aucun bord rectangulaire noir !)
+    const softShadowCanvas = document.createElement('canvas')
+    softShadowCanvas.width = 512
+    softShadowCanvas.height = 384
+    const sCtx = softShadowCanvas.getContext('2d')!
+    sCtx.clearRect(0, 0, 512, 384)
+    sCtx.filter = 'blur(38px)'
+    sCtx.fillStyle = 'rgba(0, 0, 0, 0.55)'
+    sCtx.beginPath()
+    sCtx.roundRect(68, 56, 512 - 136, 384 - 112, 32)
+    sCtx.fill()
+    const softShadowTex = new THREE.CanvasTexture(softShadowCanvas)
+
+    const shadowGeo = new THREE.PlaneGeometry(MAP_W * 1.18, MAP_H * 1.22)
     const shadowMat = new THREE.MeshBasicMaterial({
-      color: 0x000000,
+      map: softShadowTex,
       transparent: true,
-      opacity: 0.65,
+      depthWrite: false,
     })
     const shadowPlane = new THREE.Mesh(shadowGeo, shadowMat)
-    shadowPlane.position.z = -0.2
+    shadowPlane.position.z = -0.22
     scene.add(shadowPlane)
 
     const totalVerts = COLS * ROWS
@@ -904,34 +915,22 @@ export function FabricMap() {
   return (
     <div className="relative h-screen w-screen overflow-hidden bg-[#07080a] text-zinc-100 select-none">
       {/* =====================================================================
-          ARRIÈRE-PLAN OFFICIEL ROCKSTAR GAMES 4K (ARTWORKS & LOGOS OFFICIELS)
+          ARRIÈRE-PLAN OFFICIEL ROCKSTAR GAMES 4K PLEIN ÉCRAN (SANS FOND NI BORDURE NOIRE)
          ===================================================================== */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 overflow-hidden"
       >
-        {/* Artwork officiel plein écran en arrière-plan (4K Rockstar Games) */}
+        {/* Artwork officiel plein écran bord à bord */}
         <img
           key={activeWallpaper.url}
           src={activeWallpaper.url}
           alt=""
-          className="h-full w-full scale-[1.03] object-cover opacity-35 transition-all duration-700"
+          className="h-full w-full object-cover opacity-55 transition-all duration-700"
         />
 
-        {/* Vignettage cinématique progressif : laisse bien voir l'artwork officiel sur les côtés/coins tout en gardant un contraste profond derrière la carte au centre */}
-        <div
-          className="absolute inset-0"
-          style={{
-            background:
-              mapState === 'folded'
-                ? 'radial-gradient(circle at 50% 50%, rgba(8,9,12,0.72) 0%, rgba(8,9,12,0.52) 48%, rgba(8,9,12,0.78) 100%)'
-                : 'radial-gradient(ellipse at 50% 50%, rgba(8,9,12,0.88) 0%, rgba(8,9,12,0.74) 48%, rgba(8,9,12,0.50) 85%, rgba(8,9,12,0.72) 100%)',
-          }}
-        />
-
-        {/* Dégradés haut/bas pour fondre parfaitement les barres UI */}
-        <div className="absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-black/75 to-transparent" />
-        <div className="absolute inset-x-0 bottom-0 h-36 bg-gradient-to-t from-black/85 to-transparent" />
+        {/* Voile atmosphérique uniforme et doux (aucun cercle noir ni bande noire derrière la carte) */}
+        <div className="absolute inset-0 bg-zinc-950/45 backdrop-blur-[2px]" />
       </div>
 
       {/* =====================================================================
